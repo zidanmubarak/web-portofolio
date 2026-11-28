@@ -116,9 +116,11 @@ export const copy: SiteCopy = {
 
   work: {
     label: "Selected work",
-    heading: ["Six projects", "worth your time"],
+    heading: ["Seven builds", "out in the open"],
     intro:
-      "Chosen for impact and for how much of the evidence is public. The first one is the thesis.",
+      "Selected for the problem, the build and the evidence that is public. Scroll the index; the plate stays with the work.",
+    stageLabel: "In view",
+    stageHint: "Scroll the index. The plate follows.",
     counterSeparator: " / ",
     caseStudyCta: "Read the case study",
     viewAll: "All work",

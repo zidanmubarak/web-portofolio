@@ -16,6 +16,8 @@ type ProjectLinkProps = {
   mediaRef?: React.RefObject<HTMLDivElement | null>;
   onFocus?: () => void;
   onBlur?: () => void;
+  onMouseEnter?: React.MouseEventHandler<HTMLAnchorElement>;
+  "aria-current"?: React.AriaAttributes["aria-current"];
   "data-work-card"?: string;
 };
 

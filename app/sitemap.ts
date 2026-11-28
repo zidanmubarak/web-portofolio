@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { content as contentEn } from "@/content/locales/en";
-import { content as contentId } from "@/content/locales/id";
+import type { Project } from "@/content";
+import { getSiteContentFor } from "@/content/server";
 
 /** Canonical origin; env wins for previews. */
 const siteUrl = (
@@ -10,10 +10,7 @@ const siteUrl = (
 /** Content revision, not build time: a rebuild should not imply a new page. */
 const updated = new Date("2026-10-30");
 
-function projectEntries(
-  projects: typeof contentEn.projects,
-  prefix: string
-) {
+function projectEntries(projects: readonly Project[], prefix: string) {
   return projects.map((project) => ({
     url: `${siteUrl}${prefix}/work/${project.slug}`,
     lastModified: updated,
@@ -28,7 +25,12 @@ function projectEntries(
   }));
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [en, id] = await Promise.all([
+    getSiteContentFor("en"),
+    getSiteContentFor("id"),
+  ]);
+
   const languages = {
     en: `${siteUrl}/`,
     id: `${siteUrl}/id`,
@@ -73,7 +75,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
       },
     },
-    ...projectEntries(contentEn.projects, ""),
-    ...projectEntries(contentId.projects, "/id"),
+    ...projectEntries(en.projects, ""),
+    ...projectEntries(id.projects, "/id"),
   ];
 }

@@ -1,36 +1,19 @@
-import "../globals.css";
+import "../../globals.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Archivo, Martian_Mono } from "next/font/google";
+import { display, mono } from "@/lib/fonts";
 import { SmoothScrollProvider } from "@/lib/motion/smooth-scroll";
 import { Shell } from "@/components/shell/shell";
 import { Loader } from "@/components/loader/loader";
 import { LoaderGate } from "@/components/loader/loader-gate";
 import { I18nProvider } from "@/components/i18n/provider";
-import { contentFor } from "@/content/server";
+import { getSiteContentFor } from "@/content/server";
 import { defaultLocale, isLocale, locales } from "@/lib/i18n";
 
 /**
- * Archivo carries display and body (width axis 78 for names, 100 for prose).
- * Martian Mono carries labels, indices, clocks, coordinates and numerals.
- * Both are OFL and self-hosted by next/font, with no runtime request to Google.
+ * Shared fonts are declared in `lib/fonts.ts` so the Studio root layout and the
+ * public site use the same variables without loading them twice.
  */
-const display = Archivo({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-display",
-  display: "swap",
-  preload: true,
-});
-
-const mono = Martian_Mono({
-  subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-mono",
-  display: "swap",
-  // Labels live below the fold; skipping preload keeps LCP on the hero name.
-  preload: false,
-});
 
 /** Canonical origin; env wins so previews never claim the production URL. */
 const siteUrl = (
@@ -51,7 +34,7 @@ export async function generateMetadata({
 }: Omit<LayoutProps, "children">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const { copy, profile } = contentFor(lang);
+  const { copy, profile } = await getSiteContentFor(lang);
   const home = lang === defaultLocale ? "/" : `/${lang}`;
 
   return {
@@ -114,7 +97,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children, params }: LayoutProps) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const content = contentFor(lang);
+  const content = await getSiteContentFor(lang);
   const { profile, links, copy, education, sources } = content;
 
   const sameAs = links

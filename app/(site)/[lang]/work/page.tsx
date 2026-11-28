@@ -3,8 +3,7 @@ import Link from "next/link";
 import { WorkIndex } from "@/components/work/work-index";
 import { TextLink } from "@/components/ui/text-link";
 import { selectedProjects } from "@/content";
-import { contentFor, getSiteContent } from "@/content/server";
-
+import { getSiteContent, getSiteContentFor } from "@/content/server";
 import { isLocale, localizedHref } from "@/lib/i18n";
 
 type PageProps = {
@@ -16,7 +15,7 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const { copy } = contentFor(lang);
+  const { copy } = await getSiteContentFor(lang);
   const title = copy.work.indexHeading.join(" ");
   const fullTitle = copy.meta.titleTemplate.replace("%s", title);
 

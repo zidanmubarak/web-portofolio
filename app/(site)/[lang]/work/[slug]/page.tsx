@@ -8,7 +8,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { Odometer } from "@/components/ui/odometer";
 import { findCaseStudy, findProject } from "@/content";
 import type { Project, SiteCopy } from "@/content";
-import { contentFor, getSiteContent } from "@/content/server";
+import { getSiteContent, getSiteContentFor } from "@/content/server";
 import { isLocale, localizedHref } from "@/lib/i18n";
 import { getWorkImage } from "@/components/work/work-data";
 import {
@@ -21,18 +21,27 @@ type PageProps = {
   params: Promise<{ lang: string; slug: string }>;
 };
 
-export function generateStaticParams() {
-  return contentFor("id").projects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  const [en, id] = await Promise.all([
+    getSiteContentFor("en"),
+    getSiteContentFor("id"),
+  ]);
+  const slugs = new Set([
+    ...en.projects.map((project) => project.slug),
+    ...id.projects.map((project) => project.slug),
+  ]);
+  return Array.from(slugs).map((slug) => ({ slug }));
 }
 
-export const dynamicParams = false;
+/** Projects added in Studio render on demand without a rebuild. */
+export const dynamicParams = true;
 
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
-  const { copy, projects, caseStudies } = contentFor(lang);
+  const { copy, projects, caseStudies } = await getSiteContentFor(lang);
   const project = findProject(projects, slug);
   if (!project) return {};
 

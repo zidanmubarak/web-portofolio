@@ -1,17 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, locales } from "@/lib/i18n";
+import { updateSession } from "@/lib/supabase/proxy";
 
 /**
- * Locale routing for the portfolio.
+ * Locale routing for the portfolio, plus Supabase session refresh for Studio.
  *
  * - `/` and every unprefixed path is rewritten to `/en/...`, so English stays
  *   the primary language without a visible prefix.
  * - `/id/...` is served directly by the `[lang]` segment.
  * - `/en/...` redirects to the clean URL, so the internal segment never becomes
  *   a second canonical address.
+ * - `/admin/...` is never localised: it is a private, noindex tool.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (pathname.startsWith("/admin")) {
+    return updateSession(request);
+  }
 
   if (
     pathname.startsWith("/api") ||

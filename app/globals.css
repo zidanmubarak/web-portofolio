@@ -500,6 +500,28 @@
 /* SplitText lines keep their own layers only while a reveal is running; a
    permanent will-change on every line is a memory cost with no benefit. */
 
+/* Selected Work plate - a short editorial swap when the active row changes. */
+.stage-swap {
+  animation: stage-swap 520ms var(--ease-out-expo) both;
+}
+
+@keyframes stage-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-swap {
+    animation: none;
+  }
+}
+
 /* Static fallback for horizontal rails. pinHorizontal() sets this on the
    section when the viewport is <1024 px or motion is reduced; T8's track and
    cards then stack instead of being clipped. */

@@ -1,8 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { content as contentEn } from "@/content/locales/en";
-import { content as contentId } from "@/content/locales/id";
+import { getSiteContentFor } from "@/content/server";
 import { isLocale } from "@/lib/i18n";
 
 export const runtime = "nodejs";
@@ -56,7 +55,8 @@ export default async function OpengraphImage({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
-  const { profile } = isLocale(lang) && lang === "en" ? contentEn : contentId;
+  if (!isLocale(lang)) return new Response("Not found", { status: 404 });
+  const { profile } = await getSiteContentFor(lang);
   const fonts = await loadFonts();
   const [first, second] = profile.headline;
   const coordinates = `${profile.location.coordinates.lat.toFixed(4)} N / ${profile.location.coordinates.lng.toFixed(4)} E`;

@@ -167,6 +167,6 @@ test.describe("loader (reduced motion)", () => {
     expect(state.overlays).toBe(0);
     expect(state.mainOpacity).toBe(1);
     expect(state.heroName).toContain("Zidan");
-    expect(state.workPin).toBe("static");
+    expect(state.workPin).toBeUndefined();
   });
 });

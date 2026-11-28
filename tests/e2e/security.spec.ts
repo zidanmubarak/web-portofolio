@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -22,6 +23,7 @@ const SKIP_DIRS = new Set([
   ".next-t8",
   ".next-t9",
   ".next-t10",
+  ".next-cms",
   ".next-view",
   "tests",
   "assets",
@@ -133,10 +135,13 @@ test.describe("security and hygiene", () => {
   });
 
   test("no .env file is committed and the example holds placeholders only", () => {
-    const envFiles = fs
-      .readdirSync(ROOT)
-      .filter((name) => name.startsWith(".env"));
-    expect(envFiles).toEqual([".env.example"]);
+    const tracked = execSync("git ls-files -- .env .env.local .env.*", {
+      cwd: ROOT,
+      encoding: "utf8",
+    })
+      .split(/\r?\n/)
+      .filter(Boolean);
+    expect(tracked).toEqual([".env.example"]);
     const example = fs.readFileSync(path.join(ROOT, ".env.example"), "utf8");
     for (const line of example.split(/\r?\n/)) {
       if (!line || line.startsWith("#")) continue;
@@ -148,7 +153,7 @@ test.describe("security and hygiene", () => {
   });
 
   test("no server secret name reaches the client bundle", () => {
-    const dir = path.join(ROOT, ".next-t10", "static");
+    const dir = path.join(ROOT, process.env.QA_DIST_DIR ?? ".next-t10", "static");
     if (!fs.existsSync(dir)) test.skip(true, "run the production build first");
     const files = walk(dir).filter((file) => /\.(js|css|html)$/.test(file));
     const leaks: string[] = [];

@@ -2,8 +2,8 @@
 
 Personal portfolio of **Zidan Mubarak** (AI/ML engineer, Banda Aceh). Rebuilt from
 scratch as an editorial, dark-first site: a signature loader, a portrait rendered
-as an RGB subpixel grid on paper, a pinned horizontal work rail, and six project
-pages. Next.js App Router, TypeScript, Tailwind 3, GSAP + Lenis.
+as an RGB subpixel grid on paper, a sticky Selected Work plate, and seven project
+pages. Next.js App Router, TypeScript, Tailwind 3, GSAP + Lenis, Supabase CMS.
 
 - **Live:** https://zidanmubarak.vercel.app
 - **Design language:** “RUBRIC” - `#0B0B0A` ground, `#E7E1D5` paper plate, one
@@ -39,39 +39,78 @@ $env:NEXT_DIST_DIR=".next-a"; npx next dev -p 3101
 
 ```
 app/
-  [lang]/               locale segment: `id` (rewritten to clean URLs) and `en`
-  [lang]/layout.tsx     fonts, metadata, JSON-LD, loader gate, shell, i18n provider
-  [lang]/page.tsx       Hero → About → Services → Work → Record → Tools → Contact → Footer
+  (site)/[lang]/        locale segment: `id` (rewritten to clean URLs) and `en`
+  (site)/[lang]/layout.tsx  fonts, metadata, JSON-LD, loader gate, shell, i18n provider
+  (site)/[lang]/page.tsx    Hero → About → Services → Work → Record → Tools → Contact → Footer
+  (admin)/admin/        private Studio (noindex): login, overview, projects, content
   globals.css           RUBRIC tokens + utilities (Tailwind layer)
-  [lang]/opengraph-image.tsx  share card per language (next/og)
-  [lang]/twitter-image.tsx    re-export of the same card
+  (site)/[lang]/opengraph-image.tsx  share card per language (next/og)
+  (site)/[lang]/twitter-image.tsx    re-export of the same card
   icon.svg, apple-icon.png
   sitemap.ts, robots.ts
-  [lang]/work/          /work index and /work/[slug] case study (6 static slugs)
+  (site)/[lang]/work/   /work index and /work/[slug] project pages (7 slugs, dynamicParams)
   api/contact/route.ts  contact form endpoint (validation, rate limit, honeypot)
-  [lang]/dev/           component benches; every route calls notFound() in production
-proxy.ts                `/` → `/en` rewrite, `/en` → clean redirect, `/id` passthrough
+  (site)/[lang]/dev/    component benches; every route calls notFound() in production
+proxy.ts                locale rewrite + Supabase session refresh for `/admin`
 components/
   loader/               signature loader + pre-paint gate
   signature/            vector signature and draw timeline
   subpixel/             WebGL2 RGB-subpixel portrait with poster fallback
   shell/                top bar, INDEX overlay, scroll meter, route sweep
   sections/             one file per homepage section (+ subfolders)
-  work/                 rail, index, case-study blocks, route transition
+  work/                 sticky index/stage, index page, case-study blocks, transition
+  admin/                Studio form primitives and schema editor
   ui/                   Section, Button, TextLink, Odometer, Accordion, Field, Reveal
-  ../lib/motion/        GSAP registration, Lenis provider, reveal utilities, tokens
-content/                typed, verified copy and data (English)
+lib/
+  cms/                  typed CMS mapping, section schemas, auth and server actions
+  supabase/             browser, request-scoped and cookie-free clients
+  motion/               GSAP registration, Lenis provider, reveal utilities, tokens
+content/                typed static fallback and the initial CMS seed (English + Indonesian)
 public/                 optimized WebP images, signature.svg, icons
 assets/fonts/           static TTF instances used only to render the OG card
 scripts/                offline pipelines (photo cutout, signature vectorization, QA)
+scripts/seed/cms.ts     one-off Supabase seed from the versioned content
 ```
 
 ## Content and facts
 
-`content/` is the single source of truth: profile, links, projects, experience,
-education, certifications, stack and case studies. Copy is typed by
-`content/types.ts`. Numbers on the page come only from `profile.metrics` or a
-case study; anything unverified is recorded in the vault instead of invented.
+`content/` is the versioned fallback and the initial seed: profile, links,
+projects, experience, education, certifications, stack and case studies. Copy is
+typed by `content/types.ts`. Numbers on the page come only from
+`profile.metrics` or a case study; anything unverified is recorded in the vault
+instead of invented.
+
+Once the seed has run, the **Supabase CMS is the source of truth** for the
+sections exposed in Studio (`profile`, `links`, `services`, `experience`,
+`education`, `certifications`, `stack`) and for every project row. The static
+files remain the fallback if Supabase is unreachable, so a database outage never
+takes the site down.
+
+## Studio (CMS)
+
+- URL: `/admin` (never localised, `noindex`).
+- Auth: Supabase Auth email/password; writes are authorised by the
+  `public.admin_users` allowlist and Row Level Security.
+- Projects: create/edit/delete, bilingual copy, cover upload to the public
+  `media` bucket, publish/selected/featured flags and ordering.
+- Content: visual schema forms for profile, links, services, experience,
+  education, certifications and stack, with an Advanced JSON escape hatch.
+- Every save calls `updateTag("site-content")` and revalidates the layout, so
+  public pages refresh without a deploy.
+- Account: change the generated password at `/admin/account`.
+
+The first admin account was created during setup. Replace its password before
+sharing the Studio URL.
+
+### Seed
+
+```bash
+npm run seed:cms             # insert missing rows; never overwrites
+SEED_FORCE=1 npm run seed:cms  # overwrite rows with the versioned content
+```
+
+`SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` live in `.env.local` only. The seed
+signs in as the admin so the same RLS policies the browser uses are exercised.
 
 ## Motion
 
@@ -79,8 +118,9 @@ case study; anything unverified is recorded in the vault instead of invented.
 - Only `transform`, `opacity` and `clip-path` are animated (plus `stroke-dashoffset`
   for the signature and a one-frame height snap in the accordion).
 - Every section has its own scroll pattern; see the vault `motion-map.md`.
-- `prefers-reduced-motion: reduce` skips the loader, Lenis, pinning, scrubbing and
-  odometers; all content is rendered in its final state.
+- `prefers-reduced-motion: reduce` skips the loader, Lenis, scrubbing and
+  odometers; the Selected Work plate stays readable with transitions disabled.
+  All content is rendered in its final state.
 - Loader budget: signature 1.45 s, exit ~0.7 s; it proceeds after a short grace
   period if a heavy readiness task (shader compile) is slow. Repeat visits within
   a session skip it via `sessionStorage`.
@@ -88,23 +128,36 @@ case study; anything unverified is recorded in the vault instead of invented.
 ## Environment variables
 
 Copy `.env.example` to `.env.local` and fill in the SMTP values for the contact
-form. Nothing else is required; missing SMTP configuration makes the endpoint
-return a generic 503 instead of leaking setup details.
+form, plus the Supabase project URL and publishable key. Nothing else is
+required; missing SMTP configuration makes the endpoint return a generic 503
+instead of leaking setup details. Missing Supabase variables simply keep the
+static content fallback.
 
 | Variable | Purpose |
 |---|---|
 | `EMAIL_HOST` `EMAIL_PORT` `EMAIL_SECURE` `EMAIL_USER` `EMAIL_PASS` `EMAIL_RECEIVER` | contact form SMTP |
 | `NEXT_PUBLIC_SITE_URL` | canonical origin for metadata, sitemap, robots, OG URLs |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key; safe for the browser because RLS protects writes |
+| `SEED_ADMIN_EMAIL` `SEED_ADMIN_PASSWORD` | local-only seed credentials; never add to Vercel |
 
 ## Deploy (Vercel)
 
 1. Import the repo, framework preset **Next.js** (no custom build command needed).
-2. Set the environment variables above in the project settings.
-3. Builds are static-first: the six case studies use `generateStaticParams`.
-4. Images are pre-optimized WebP and served with `images.unoptimized: true`, so
-   the deploy stays inside the Vercel free tier (no image transformation quota).
-5. `NEXT_PUBLIC_SITE_URL` must point at the production domain; previews may set
+2. Set the environment variables above in the project settings. Add the two
+   `NEXT_PUBLIC_SUPABASE_*` values or the build will keep using the static
+   fallback.
+3. Run `npm run seed:cms` once against the production Supabase project (or seed
+   via the Studio after deploying).
+4. Builds are static-first: project pages use `generateStaticParams` plus
+   `dynamicParams = true`, so a project created in Studio renders on demand.
+5. Images are pre-optimized WebP or Supabase Storage URLs and served with
+   `images.unoptimized: true`, so the deploy stays inside the Vercel free tier
+   (no image transformation quota).
+6. `NEXT_PUBLIC_SITE_URL` must point at the production domain; previews may set
    their own origin.
+7. The Studio lives at `/admin`; `/robots.txt` disallows it and the page carries
+   `noindex` metadata.
 
 ## Component benches (development only)
 

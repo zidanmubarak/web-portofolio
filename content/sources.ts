@@ -91,6 +91,14 @@ export const sources = {
     url: "https://github.com/zidanmubarak/web-portofolio",
     retrievedAt: "2026-10-29",
   },
+  githubSiwah: {
+    id: "github-siwah",
+    label: "siwah - repository README and pyproject",
+    kind: "github",
+    url: "https://github.com/zidanmubarak/siwah",
+    retrievedAt: "2026-11-28",
+    note: "1.1.0 release, install paths, feature list, permissions model, evaluation and evolution gates. PyPI release 1.1.0 published 27 Nov 2026.",
+  },
   githubEksperimen: {
     id: "github-eksperimen",
     label: "Eksperimen_SML_Zidan-Mubarak - preprocessing and CI repository",

@@ -187,10 +187,10 @@ test.describe("accessibility", () => {
       }));
       return { sections, animated, pin: document.getElementById("work")?.dataset.pinState };
     });
-    expect(state.pin).toBe("static");
     for (const section of state.sections) {
       expect(section.height, section.id).toBeGreaterThan(100);
     }
+    expect(state.pin).toBeUndefined();
     for (const el of state.animated) {
       expect(el.opacity).toBe("1");
       expect(el.transform === "none" || el.transform === "matrix(1, 0, 0, 1, 0, 0)").toBe(true);

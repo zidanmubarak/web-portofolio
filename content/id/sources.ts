@@ -54,6 +54,10 @@ export const sources = {
     ...base.githubPortfolio,
     label: "web-portofolio - repositori (situs ini)",
   },
+  githubSiwah: {
+    ...base.githubSiwah,
+    label: "siwah - README dan pyproject repositori",
+  },
   githubEksperimen: {
     ...base.githubEksperimen,
     label: "Eksperimen_SML_Zidan-Mubarak - repositori preprocessing dan CI",

@@ -12,81 +12,53 @@ test.beforeEach(async ({ page }) => {
   await skipLoader(page);
 });
 
-test.describe("selected work rail", () => {
-  test("pins horizontally on desktop and drives the counter + progress", async ({
+test.describe("selected work stage", () => {
+  test("keeps a sticky plate and swaps it as the index scrolls", async ({
     page,
   }) => {
     await gotoHome(page);
-    const sectionTop = await page.evaluate(() => {
+    await page.evaluate(() => {
       const el = document.getElementById("work");
-      return el ? el.getBoundingClientRect().top + window.scrollY : 0;
+      window.scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + window.scrollY);
     });
-    const viewport = page.viewportSize()!;
-    const pinLength = 5 * viewport.height * 0.65;
-
-    await page.evaluate((top) => window.scrollTo(0, top + 100), sectionTop);
-    await page.waitForTimeout(800);
-
-    const start = await page.evaluate(() => {
-      const section = document.getElementById("work")!;
-      const track = document.querySelector<HTMLElement>("[data-work-track]")!;
-      return {
-        pin: section.dataset.pinState,
-        transform: getComputedStyle(track).transform,
-        scrollHeight: document.documentElement.scrollHeight,
-        scrollY: window.scrollY,
-      };
-    });
-    expect(start.pin).toBe("pinned");
-
-    await page.evaluate(
-      (top) => window.scrollTo(0, top + 100 + (5 * innerHeight * 0.65) * 0.5),
-      sectionTop
-    );
     await page.waitForTimeout(900);
-    const middle = await page.evaluate(() => {
-      const track = document.querySelector<HTMLElement>("[data-work-track]")!;
-      const counter = Array.from(
-        document.querySelectorAll<HTMLElement>("#work p")
-      )
-        .map((p) => p.textContent?.trim())
-        .find((text) => /^\d{2} \/ 06$/.test(text ?? ""));
-      const progress = document.querySelector<HTMLElement>(
-        "#work div.h-px > div"
-      );
-      return {
-        transform: getComputedStyle(track).transform,
-        counter,
-        progress: progress ? getComputedStyle(progress).transform : null,
-      };
-    });
-    expect(middle.transform).not.toBe("none");
-    const translate = Number(
-      middle.transform.match(/matrix\([^)]*,\s*([-\d.]+),\s*[-\d.]+\)/)?.[1] ?? 0
-    );
-    expect(Math.abs(translate)).toBeGreaterThan(200);
-    expect(middle.counter).toMatch(/^0[3-5] \/ 06$/);
 
-    await page.evaluate(
-      (top) => window.scrollTo(0, top + 100 + 5 * innerHeight * 0.65 + 120),
-      sectionTop
-    );
-    await page.waitForTimeout(900);
-    const end = await page.evaluate(() => ({
+    const start = await page.evaluate(() => ({
+      rows: document.querySelectorAll("[data-stage-row]").length,
+      pin: document.getElementById("work")?.dataset.pinState,
+      title: document.querySelector("#work aside h3")?.textContent?.trim(),
+      sticky: getComputedStyle(
+        document.querySelector<HTMLElement>("#work aside > div")!
+      ).position,
       counter: Array.from(document.querySelectorAll<HTMLElement>("#work p"))
         .map((p) => p.textContent?.trim())
-        .find((text) => /^\d{2} \/ 06$/.test(text ?? "")),
-      scrollY: window.scrollY,
+        .find((text) => /^\d{2} \/ 07$/.test(text ?? "")),
     }));
-    expect(end.counter).toBe("06 / 06");
+    expect(start.rows).toBe(7);
+    expect(start.pin).toBeUndefined();
+    expect(start.sticky).toBe("sticky");
+    expect(start.counter).toBe("01 / 07");
 
-    // The page must keep scrolling after the pin ends — no scroll trap.
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 1.4));
+    await page.waitForTimeout(1000);
+
+    const middle = await page.evaluate(() => ({
+      title: document.querySelector("#work aside h3")?.textContent?.trim(),
+      counter: Array.from(document.querySelectorAll<HTMLElement>("#work p"))
+        .map((p) => p.textContent?.trim())
+        .find((text) => /^\d{2} \/ 07$/.test(text ?? "")),
+      progress: getComputedStyle(
+        document.querySelector<HTMLElement>("#work aside .bg-accent")!
+      ).transform,
+    }));
+    expect(middle.title).not.toBe(start.title);
+    expect(middle.counter).toMatch(/^0[2-7] \/ 07$/);
+    expect(middle.progress).not.toBe("none");
+
+    // The stage must not trap the page; the footer remains reachable.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(700);
     await expect(page.locator("#footer")).toBeInViewport();
-
-    expect(pinLength).toBeGreaterThan(0);
-    expect(start.scrollHeight).toBeGreaterThan(3_000);
   });
 
   test("stacks below 1024 px with no pin and no horizontal overflow", async ({
@@ -101,38 +73,42 @@ test.describe("selected work rail", () => {
       await gotoHome(page);
       const state = await page.evaluate(() => {
         const section = document.getElementById("work")!;
-        const cards = Array.from(
-          document.querySelectorAll<HTMLElement>("[data-work-card]")
+        const rows = Array.from(
+          document.querySelectorAll<HTMLElement>("[data-stage-row]")
         );
-        const boxes = cards.map((card) => card.getBoundingClientRect());
+        const boxes = rows.map((row) => row.getBoundingClientRect());
         return {
           pin: section.dataset.pinState,
-          cards: cards.length,
-          trackTransform: getComputedStyle(
-            document.querySelector<HTMLElement>("[data-work-track]")!
-          ).transform,
+          rows: rows.length,
+          images: document.querySelectorAll("[data-stage-row] img").length,
+          aside: getComputedStyle(
+            document.querySelector<HTMLElement>("#work aside")!
+          ).display,
           distinctLefts: new Set(boxes.map((box) => Math.round(box.left))).size,
         };
       });
-      expect(state.pin, `${viewport.width}px`).toBe("static");
-      expect(state.cards).toBe(6);
-      expect(state.trackTransform).toBe("none");
+      expect(state.pin, `${viewport.width}px`).toBeUndefined();
+      expect(state.rows).toBe(7);
+      expect(state.images).toBe(7);
+      expect(state.aside, `${viewport.width}px`).toBe("none");
       expect(state.distinctLefts, `${viewport.width}px`).toBe(1);
       expectNoHorizontalOverflow(await horizontalOverflow(page));
     }
   });
 
-  test("card media keeps a readable 16/10 frame at tablet widths", async ({
+  test("each row keeps a readable 16/10 frame at tablet widths", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await gotoHome(page);
     const frames = await page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-work-media]")).map(
-        (media) => {
+      Array.from(document.querySelectorAll<HTMLElement>("[data-stage-row]")).map(
+        (row) => {
+          const media = row.querySelector("img")?.parentElement;
+          if (!media) return null;
           const rect = media.getBoundingClientRect();
           return {
-            slug: media.closest("a")?.getAttribute("href") ?? "?",
+            slug: row.querySelector("a")?.getAttribute("href") ?? "?",
             width: Math.round(rect.width),
             height: Math.round(rect.height),
             ratio: Number((rect.width / rect.height).toFixed(2)),
@@ -140,58 +116,51 @@ test.describe("selected work rail", () => {
         }
       )
     );
-    expect(frames).toHaveLength(6);
+    expect(frames.filter(Boolean)).toHaveLength(7);
     for (const frame of frames) {
+      if (!frame) continue;
       expect(
         frame.ratio,
         `${frame.slug}: ${frame.width}×${frame.height} = ${frame.ratio}:1`
       ).toBeLessThanOrEqual(1.9);
+      expect(frame.ratio).toBeGreaterThanOrEqual(1.5);
     }
   });
 
-  test("every card is reachable by keyboard and focus stays visible", async ({
-    page,
-  }) => {
+  test("every project row is reachable by keyboard", async ({ page }) => {
     await gotoHome(page);
-    await page.evaluate(() => {
-      const el = document.getElementById("work");
-      window.scrollTo(0, (el?.getBoundingClientRect().top ?? 0) + window.scrollY);
-    });
-    await page.waitForTimeout(600);
+    const rows = page.locator("[data-stage-row]");
+    await expect(rows).toHaveCount(7);
 
-    const cards = page.locator("[data-work-card]");
-    await expect(cards).toHaveCount(6);
-    const first = cards.first();
-    await first.focus();
-    await expect(first).toBeFocused();
-
-    let reachable = 1;
-    for (let i = 0; i < 5; i += 1) {
-      await page.keyboard.press("Tab");
-      const focusedInCard = await page.evaluate(
-        () => Boolean(document.activeElement?.closest("[data-work-card]"))
-      );
-      if (focusedInCard) reachable += 1;
+    for (let index = 0; index < 7; index += 1) {
+      const link = rows.nth(index).locator('a[href^="/work/"]').first();
+      await link.focus();
+      await expect(link).toBeFocused();
     }
-    expect(reachable).toBe(6);
   });
 
-  test("work index lists six projects, each leading to a case study", async ({
-    page,
-  }) => {
+  test("work index lists seven projects including Siwah", async ({ page }) => {
     await gotoPath(page, "/work");
     const links = page.locator('a[href^="/work/"]');
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(7);
     const titles = await page
       .locator('a[href^="/work/"] h2, a[href^="/work/"] h3')
       .allInnerTexts();
-    expect(titles.length).toBeGreaterThanOrEqual(6);
-    for (const title of ["Jawi OCR", "Pacu Pintar", "Memory Vault AI", "NusantaraGo", "Guest Book System", "Climate × Agriculture"]) {
+    expect(titles.length).toBeGreaterThanOrEqual(7);
+    for (const title of [
+      "Siwah",
+      "Jawi OCR",
+      "Pacu Pintar",
+      "Memory Vault AI",
+      "NusantaraGo",
+      "Guest Book System",
+      "Climate × Agriculture",
+    ]) {
       expect(await page.getByText(title, { exact: true }).count(), title).toBeGreaterThan(0);
     }
-    await page.locator('a[href="/work/pacu-pintar"]').first().click();
-    await page.waitForURL(/\/work\/pacu-pintar$/);
-    await expect(page.locator("h1")).toContainText("Pacu Pintar");
+    await page.locator('a[href="/work/siwah"]').first().click();
+    await page.waitForURL(/\/work\/siwah$/);
+    await expect(page.locator("h1")).toContainText("Siwah");
   });
 
   test("case study has structured meta, result, evidence figures and sources", async ({

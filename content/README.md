@@ -3,6 +3,11 @@
 Owned by T5. Read `content-source.md` in the vault for provenance and
 `open-questions/T5.md` for the facts still waiting on the owner.
 
+> After the Supabase seed, the Studio (`/admin`) is the source of truth for the
+> data sections and projects. The files here remain the versioned fallback and
+> the seed source. `content/server.ts` merges the CMS over these files at read
+> time; if Supabase is unreachable, the static bundle is served unchanged.
+
 ## Files
 
 | File | What it holds |
@@ -12,7 +17,7 @@ Owned by T5. Read `content-source.md` in the vault for provenance and
 | `profile.ts` | Identity, location, availability, and the only numbers allowed in the hero. |
 | `links.ts` | Contact points and public profiles. |
 | `services.ts` | The four numbered work areas, each with proof. |
-| `projects.ts` | Six selected projects with links, images and verification state. |
+| `projects.ts` | Seven selected projects with links, images and verification state. |
 | `case-studies/jawi-ocr.ts` | The Jawi case study as renderable blocks. |
 | `experience.ts` | Roles, reverse chronological. |
 | `education.ts` | Degrees, reverse chronological. |

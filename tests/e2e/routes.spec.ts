@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
  */
 
 const SLUGS = [
+  "siwah",
   "jawi-ocr",
   "pacu-pintar",
   "memory-vault",
@@ -23,7 +24,7 @@ test.describe("routes", () => {
     }
   });
 
-  test("work index links to all six case studies", async ({ request }) => {
+  test("work index links to all seven projects", async ({ request }) => {
     const html = await (await request.get("/work")).text();
     for (const slug of SLUGS) {
       expect(html, `missing /work/${slug}`).toContain(`/work/${slug}`);
@@ -67,13 +68,29 @@ test.describe("routes", () => {
     expect(robotsBody).toContain("Sitemap:");
     expect(robotsBody).toContain("Disallow: /dev/");
 
-    for (const url of ["/icon.svg", "/apple-icon.png", "/opengraph-image", "/twitter-image"]) {
+    for (const url of ["/icon.svg", "/apple-icon.png"]) {
       const response = await request.get(url);
       expect(response.status(), url).toBe(200);
       expect(response.headers()["content-type"], url).toMatch(/image\//);
     }
 
-    const og = await request.get("/opengraph-image");
+    const html = await (await request.get("/")).text();
+    const ogPath = new URL(
+      html.match(/property="og:image" content="([^"]+)"/)?.[1] ?? "/",
+      "http://local"
+    ).pathname;
+    const twitterPath = new URL(
+      html.match(/name="twitter:image" content="([^"]+)"/)?.[1] ?? "/",
+      "http://local"
+    ).pathname;
+
+    for (const url of [ogPath, twitterPath]) {
+      const response = await request.get(url);
+      expect(response.status(), url).toBe(200);
+      expect(response.headers()["content-type"], url).toMatch(/image\//);
+    }
+
+    const og = await request.get(ogPath);
     expect((await og.body()).byteLength).toBeGreaterThan(10_000);
   });
 

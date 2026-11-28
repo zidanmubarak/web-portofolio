@@ -10,7 +10,8 @@ import { defineConfig, devices } from "@playwright/test";
  * The webServer block reuses a server that is already on 3110, so the same
  * build can be inspected manually while the suite runs.
  */
-const PORT = 3110;
+const PORT = Number(process.env.QA_PORT ?? 3110);
+const DIST_DIR = process.env.QA_DIST_DIR ?? ".next-t10";
 const BASE_URL = process.env.QA_BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
@@ -45,6 +46,6 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: true,
     timeout: 120_000,
-    env: { NEXT_DIST_DIR: ".next-t10" },
+    env: { NEXT_DIST_DIR: DIST_DIR },
   },
 });

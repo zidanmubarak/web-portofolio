@@ -116,9 +116,11 @@ export const copy: SiteCopy = {
 
   work: {
     label: "Karya pilihan",
-    heading: ["Enam proyek", "yang layak dilihat"],
+    heading: ["Tujuh build", "yang bisa dicek"],
     intro:
-      "Dipilih karena dampaknya dan seberapa banyak bukti yang bisa dilihat publik. Yang pertama adalah skripsi.",
+      "Dipilih karena masalahnya, prosesnya, dan bukti yang bisa dilihat publik. Gulir indeksnya; platnya tetap bersama karyanya.",
+    stageLabel: "Sedang dilihat",
+    stageHint: "Gulir indeks. Plat mengikuti.",
     counterSeparator: " / ",
     caseStudyCta: "Baca studi kasus",
     viewAll: "Semua karya",

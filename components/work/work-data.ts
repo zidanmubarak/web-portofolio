@@ -22,6 +22,11 @@ const IMAGE_WIDTH = 2000;
 const IMAGE_HEIGHT = 1250;
 
 const IMAGES: Record<string, Omit<WorkImage, "alt" | "status">> = {
+  siwah: {
+    src: "/projects/siwah/terminal-preview.svg",
+    width: 1200,
+    height: 700,
+  },
   "jawi-ocr": {
     src: "/projects/jawi-ocr/results-chart.webp",
     width: 2400,
@@ -55,10 +60,14 @@ const IMAGES: Record<string, Omit<WorkImage, "alt" | "status">> = {
 };
 
 export function getWorkImage(project: Project): WorkImage | null {
-  const image = IMAGES[project.slug];
-  if (!image) return null;
+  const registered = IMAGES[project.slug];
+  const src = project.image.path ?? registered?.src;
+  if (!src) return null;
+
   return {
-    ...image,
+    src,
+    width: project.image.width ?? registered?.width ?? 1200,
+    height: project.image.height ?? registered?.height ?? 750,
     alt: project.image.alt,
     status: project.image.status,
     ...(project.image.status === "generated" ? { generated: true } : {}),

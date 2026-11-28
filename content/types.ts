@@ -184,8 +184,11 @@ export type ProjectImageStatus =
 
 export interface ProjectImage {
   readonly status: ProjectImageStatus;
-  /** Path inside `public/` when already prepared by T8. */
+  /** Public path (local `/projects/...` or Supabase Storage URL). */
   readonly path?: string;
+  /** Intrinsic dimensions, used by `next/image` and the Studio uploader. */
+  readonly width?: number;
+  readonly height?: number;
   /** Where the real asset comes from. Never a stock photo or a mockup. */
   readonly source:
     | { readonly kind: "url"; readonly value: string }
@@ -623,6 +626,9 @@ export interface SiteCopy {
     readonly label: string;
     readonly heading: readonly string[];
     readonly intro: string;
+    /** Small label above the sticky project plate. */
+    readonly stageLabel: string;
+    readonly stageHint: string;
     readonly counterSeparator: string;
     readonly caseStudyCta: string;
     readonly viewAll: string;

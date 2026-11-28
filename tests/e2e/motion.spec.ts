@@ -66,14 +66,15 @@ test.describe("scroll motion", () => {
     expect(services[1].active).toBe("true");
     expect(services[1].expanded).toBe("true");
 
-    // Work — pinned rail on desktop with a moving track.
+    // Work — sticky plate beside a numbered index, no scroll hijack.
     const work = await page.evaluate(() => ({
-      pin: document.getElementById("work")?.dataset.pinState,
-      transform: getComputedStyle(
-        document.querySelector("[data-work-track]") as HTMLElement
-      ).transform,
+      rows: document.querySelectorAll("[data-stage-row]").length,
+      sticky: getComputedStyle(
+        document.querySelector<HTMLElement>("#work aside > div")!
+      ).position,
     }));
-    expect(work.pin).toBe("pinned");
+    expect(work.rows).toBe(7);
+    expect(work.sticky).toBe("sticky");
 
     // Record — numbered accordion with FLIP and one open item.
     await scrollToId(page, "record");
@@ -185,11 +186,13 @@ test.describe("scroll motion", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoHome(page);
     const state = await page.evaluate(() => {
-      const track = document.querySelector<HTMLElement>("[data-work-track]")!;
       const heroName = document.querySelector<HTMLElement>("#hero-heading")!;
+      const stageTitle = document.querySelector<HTMLElement>("#work aside h3");
       return {
-        pin: document.getElementById("work")?.dataset.pinState,
-        track: getComputedStyle(track).transform,
+        workRows: document.querySelectorAll("[data-stage-row]").length,
+        stageOpacity: stageTitle
+          ? Number(getComputedStyle(stageTitle).opacity)
+          : null,
         heroLines: heroName.querySelectorAll(".motion-line").length,
         aboutWords: document.querySelectorAll("[data-about-statement] .motion-word").length,
         panels: Array.from(
@@ -197,8 +200,8 @@ test.describe("scroll motion", () => {
         ).map((panel) => getComputedStyle(panel).clipPath),
       };
     });
-    expect(state.pin).toBe("static");
-    expect(state.track).toBe("none");
+    expect(state.workRows).toBe(7);
+    expect(state.stageOpacity).toBe(1);
     expect(state.heroLines).toBe(0);
     expect(state.aboutWords).toBe(0);
     for (const clip of state.panels) {

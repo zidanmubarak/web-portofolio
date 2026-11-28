@@ -1,7 +1,7 @@
 import type { Project } from "./types";
 
 /**
- * Six projects selected for Selected Work.
+ * Seven projects selected for Selected Work.
  *
  * Selection criteria (documented in `content-source.md`):
  * impact, quality of available evidence, and relevance to AI/ML and web roles.
@@ -10,8 +10,73 @@ import type { Project } from "./types";
  */
 export const projects: readonly Project[] = [
   {
-    slug: "jawi-ocr",
+    slug: "siwah",
     index: "01",
+    title: "Siwah",
+    year: "2026",
+    period: "Nov 2026 - Present",
+    category: "ai-ml",
+    categoryLabel: "Developer tools",
+    role: "Solo: harness architecture, daemon, TUI and evaluation",
+    team: "Solo project",
+    summary:
+      "A self-improving terminal coding agent: a local Python daemon owns sessions, tools and permissions, while a TypeScript and Solid TUI renders the work.",
+    resultLine: "1.1.0 on PyPI · evaluation-gated evolution",
+    description:
+      "Siwah is a coding agent that runs in the terminal. A local Python daemon owns sessions, tool calls, permissions, checkpoints and allowance accounting; the TUI, headless runner and ACP bridge all speak to that one daemon. The harness itself is editable: prompts, skills, commands, subagents, hooks and model profiles live in a git-backed directory. An evaluation-gated loop can improve that harness, and Level 2 changes can be gated against the core code while the kernel, fixtures and recovery paths stay protected. It is local-first: no hosted service, no telemetry, no hardcoded model IDs.",
+    stack: [
+      "Python",
+      "FastAPI",
+      "SQLite",
+      "TypeScript",
+      "Solid",
+      "OpenTUI",
+      "Bun",
+      "MCP",
+      "PyPI",
+    ],
+    links: {
+      repo: "https://github.com/zidanmubarak/siwah",
+      pypi: "https://pypi.org/project/siwah/",
+    },
+    image: {
+      status: "available",
+      path: "/projects/siwah/terminal-preview.svg",
+      width: 1200,
+      height: 700,
+      source: {
+        kind: "repo",
+        value: "https://github.com/zidanmubarak/siwah",
+      },
+      alt: "The Siwah terminal interface: session tabs, tool cards, a read and edit diff, and the prompt box.",
+      aspect: "16/10",
+      note: "Official terminal preview published in the repository. It is an illustration of the interface, not a screenshot of a running session.",
+    },
+    figure: {
+      caption:
+        "The official terminal preview from the Siwah repository, showing session tabs, a tool diff and the prompt box.",
+      label: "Fig. 01 · Terminal preview",
+    },
+    selected: true,
+    featured: true,
+    highlights: [
+      "Local Python daemon owns sessions, tools, provider calls, permissions, checkpoints and allowance accounting.",
+      "Editable harness under ~/.siwah: prompts, tool guidance, skills, commands, subagents, hooks and model profiles.",
+      "Evaluation-gated evolution Levels 0–2 with golden, heldout and trap suites, canary tags and rollback.",
+      "Safety model: ask/auto-edit/yolo, path guard, secret deny list, catastrophic-command denial and an opt-in Docker/bubblewrap sandbox.",
+      "Clients: OpenTUI + Solid terminal UI, headless runner and an ACP bridge; MCP with OAuth 2.1 including device flow.",
+      "Version 1.1.0 published on PyPI on 27 Nov 2026; MIT licensed.",
+    ],
+    sources: ["github-siwah"],
+    verification: {
+      verified: true,
+      sources: ["github-siwah"],
+      note: "Release version, install paths, feature list and safety model read from the repository README and pyproject.toml on 28 Nov 2026; PyPI release 1.1.0 confirmed on the same date.",
+    },
+  },
+  {
+    slug: "jawi-ocr",
+    index: "02",
     title: "Jawi OCR",
     year: "2026",
     period: "Thesis",
@@ -102,7 +167,7 @@ export const projects: readonly Project[] = [
   },
   {
     slug: "pacu-pintar",
-    index: "02",
+    index: "03",
     title: "Pacu Pintar",
     year: "2026",
     period: "Aug 2025 - Jan 2026",
@@ -160,7 +225,7 @@ export const projects: readonly Project[] = [
   },
   {
     slug: "memory-vault",
-    index: "03",
+    index: "04",
     title: "Memory Vault AI",
     year: "2026",
     period: "Apr 2026",
@@ -232,7 +297,7 @@ export const projects: readonly Project[] = [
   },
   {
     slug: "nusantarago",
-    index: "04",
+    index: "05",
     title: "NusantaraGo",
     year: "2025",
     period: "May 2025 - Jun 2025",
@@ -274,7 +339,7 @@ export const projects: readonly Project[] = [
   },
   {
     slug: "guest-book",
-    index: "05",
+    index: "06",
     title: "Guest Book System",
     year: "2025",
     period: "Apr 2025",
@@ -316,7 +381,7 @@ export const projects: readonly Project[] = [
   },
   {
     slug: "climate-agriculture",
-    index: "06",
+    index: "07",
     title: "Climate × Agriculture",
     year: "2025",
     period: "Mar 2025 - May 2025",

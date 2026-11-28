@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { Section } from "@/components/ui/section";
-import { WorkRail } from "@/components/work/work-rail";
+import { WorkStage } from "@/components/work/work-stage";
 import { selectedProjects } from "@/content";
 import { getSiteContent } from "@/content/server";
 import { localizedHref } from "@/lib/i18n";
 
 /**
- * 03 - Selected Work. The rail owns the pinned horizontal motion; this wrapper
- * keeps the contract id/rail and the link to the full index.
+ * 03 - Selected Work. The stage keeps one project plate in view while the
+ * numbered index scrolls past it; mobile gets a stacked poster per project.
  */
 export async function Work() {
   const { locale, copy, projects } = await getSiteContent();
+  const selected = selectedProjects(projects);
 
   return (
     <Section
@@ -18,26 +19,39 @@ export async function Work() {
       index="03"
       label={copy.work.label}
       meta={
-        <Link
-          href={localizedHref(locale, "/work")}
-          className="link-wipe text-ink hover:text-accent"
-        >
-          {copy.work.viewAll}
-          <span aria-hidden="true">↗</span>
-        </Link>
+        <span className="flex flex-wrap items-baseline justify-end gap-x-5 gap-y-1">
+          <span className="text-ink-muted">
+            {selected.length} {copy.work.projectsLabel}
+          </span>
+          <Link
+            href={localizedHref(locale, "/work")}
+            className="link-wipe text-ink hover:text-accent"
+          >
+            {copy.work.viewAll}
+            <span aria-hidden="true">↗</span>
+          </Link>
+        </span>
       }
-      flush
-      className="min-h-svh pt-[calc(var(--topbar-h)+16px)]"
-      bodyClassName="mt-0 pb-8 pt-4 md:mt-0"
+      className="overflow-clip"
+      bodyClassName="mt-8 md:mt-12"
       labelledBy="work-heading"
     >
       <h2
         id="work-heading"
-        className="u-display max-w-[18ch] text-title leading-[0.94] tracking-[-0.035em] text-ink"
+        className="u-display max-w-[15ch] text-[clamp(2.75rem,7vw,6.5rem)] leading-[0.88] tracking-[-0.04em] text-ink"
       >
-        {copy.work.heading.join(" ")}
+        {copy.work.heading.map((line, index) => (
+          <span key={line} className={index === 1 ? "block text-ink-muted" : "block"}>
+            {line}
+          </span>
+        ))}
       </h2>
-      <WorkRail projects={selectedProjects(projects)} />
+
+      <p className="mt-5 max-w-[52ch] text-lead text-ink-muted">
+        {copy.work.intro}
+      </p>
+
+      <WorkStage projects={selected} />
     </Section>
   );
 }

@@ -160,14 +160,14 @@ export function WorkIndex({ projects }: WorkIndexProps) {
                     </p>
                   </div>
 
-                  <p className="col-span-12 hidden max-w-[44ch] pr-6 text-small text-ink-muted lg:col-span-4 lg:block">
+                  <p className="col-span-12 hidden max-w-[44ch] pr-6 text-small text-ink-muted lg:col-span-3 lg:block">
                     {project.summary}
                   </p>
 
                   <span className="u-label col-span-6 text-ink-muted lg:col-span-1">
                     {project.year}
                   </span>
-                  <span className="u-label col-span-5 text-right text-ink-muted lg:col-span-1 lg:text-left">
+                  <span className="u-label col-span-5 text-right text-ink-muted lg:col-span-2 lg:text-left">
                     {project.categoryLabel}
                   </span>
                   <span
