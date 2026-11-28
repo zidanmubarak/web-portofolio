@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { lang } from "next/root-params";
 import { isLocale } from "@/lib/i18n";
-import type { LocaleCode, Profile, SiteContent } from "./types";
-import { content as contentEn } from "./locales/en";
-import { content as contentId } from "./locales/id";
+import type { LocaleCode, SiteContent } from "./types";
+import { copy as copyEn } from "./copy.en";
+import { copy as copyId } from "./copy.id";
 import { getCmsBundle } from "@/lib/cms/remote";
 
-export function contentFor(locale: LocaleCode): SiteContent {
-  return locale === "id" ? contentId : contentEn;
+/** Interface labels are design/UI copy, not portfolio records. */
+export function copyFor(locale: LocaleCode) {
+  return locale === "id" ? copyId : copyEn;
 }
 
 /** Locale from the `[lang]` root segment, available to every server component. */
@@ -18,87 +19,62 @@ export async function getLocale(): Promise<LocaleCode> {
 }
 
 /**
- * Merge the Supabase CMS over the versioned static content.
- *
- * The static files stay in the repo as (a) the initial seed, (b) the fallback
- * when Supabase is unreachable, and (c) the source of UI copy and case studies.
- * Content records from the CMS replace whole sections, so the editor is the
- * source of truth once a section has been saved.
+ * Supabase is the only runtime source for portfolio records. The files in
+ * `content/` are the seed and the type contract; they are never merged into a
+ * public page. A missing section is a deployment error, not a silent fallback.
  */
 export async function getSiteContentFor(
   locale: LocaleCode
 ): Promise<SiteContent> {
-  const base = contentFor(locale);
   const bundle = await getCmsBundle();
-  if (!bundle) return base;
 
-  const remote = bundle.content[locale] ?? {};
-
-  try {
-    const projects =
-      bundle.projects[locale] !== null
-        ? bundle.projects[locale]!
-        : base.projects;
-
-    return {
-      ...base,
-      profile: remote.profile
-        ? mergeProfile(base.profile, remote.profile)
-        : base.profile,
-      links: remote.links ?? base.links,
-      services: remote.services ?? base.services,
-      experience: remote.experience ?? base.experience,
-      education: remote.education ?? base.education,
-      certifications: remote.certifications ?? base.certifications,
-      stack: remote.stack?.items ?? base.stack,
-      stackCategories: remote.stack?.categories ?? base.stackCategories,
-      projects,
-    };
-  } catch {
-    // A malformed CMS row must never take the public site down.
-    return base;
+  if (!bundle) {
+    throw new Error(
+      "Supabase CMS is unavailable. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+    );
   }
+
+  const remote = bundle.content[locale];
+  if (
+    !remote?.profile ||
+    !remote.links ||
+    !remote.services ||
+    !remote.experience ||
+    !remote.education ||
+    !remote.certifications ||
+    !remote.stack ||
+    !remote.caseStudies ||
+    !remote.sources
+  ) {
+    throw new Error(
+      `Supabase CMS is missing one or more sections for "${locale}". Run the seed script or save the section in Studio.`
+    );
+  }
+
+  const projects = bundle.projects[locale] ?? [];
+  const sourceList =
+    remote.sources.sourceList.length > 0
+      ? remote.sources.sourceList
+      : Object.values(remote.sources.sources);
+
+  return {
+    locale,
+    copy: copyFor(locale),
+    profile: remote.profile,
+    links: remote.links,
+    services: remote.services,
+    projects,
+    experience: remote.experience,
+    education: remote.education,
+    certifications: remote.certifications,
+    stack: remote.stack.items,
+    stackCategories: remote.stack.categories,
+    caseStudies: remote.caseStudies,
+    sources: remote.sources.sources,
+    sourceList,
+  };
 }
 
 export async function getSiteContent(): Promise<SiteContent> {
   return getSiteContentFor(await getLocale());
-}
-
-function mergeProfile(base: Profile, remote: Profile): Profile {
-  return {
-    ...base,
-    ...remote,
-    headline:
-      Array.isArray(remote.headline) && remote.headline.length > 0
-        ? remote.headline
-        : base.headline,
-    about:
-      Array.isArray(remote.about) && remote.about.length > 0
-        ? remote.about
-        : base.about,
-    location: {
-      ...base.location,
-      ...(remote.location ?? {}),
-      coordinates: {
-        ...base.location.coordinates,
-        ...(remote.location?.coordinates ?? {}),
-      },
-    },
-    availability: {
-      ...base.availability,
-      ...(remote.availability ?? {}),
-    },
-    languages:
-      Array.isArray(remote.languages) && remote.languages.length > 0
-        ? remote.languages
-        : base.languages,
-    metrics:
-      Array.isArray(remote.metrics) && remote.metrics.length > 0
-        ? remote.metrics
-        : base.metrics,
-    sources:
-      Array.isArray(remote.sources) && remote.sources.length > 0
-        ? remote.sources
-        : base.sources,
-  };
 }

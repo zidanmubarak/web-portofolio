@@ -124,21 +124,23 @@ test.describe("scroll motion", () => {
     expect(contact.background).toBe("rgb(231, 225, 213)");
     expect(contact.clip === "none" || contact.clip.includes("inset(0")).toBe(true);
 
-    // Footer — the signature is drawn, the outline name is revealed.
+    // Footer — the full name is the closing plate now; no duplicate signature.
     await scrollToId(page, "footer");
     await page.waitForTimeout(900);
     const footer = await page.evaluate(() => {
       const footerEl = document.getElementById("footer")!;
-      const svg = footerEl.querySelector("svg");
       const name = footerEl.querySelector<HTMLElement>("[data-footer-name]");
       return {
-        paths: svg?.querySelectorAll("path").length ?? 0,
+        nameText: name?.textContent?.trim() ?? "",
         nameClip: name ? getComputedStyle(name).clipPath : null,
         nameOpacity: name ? Number(getComputedStyle(name).opacity) : null,
+        links: footerEl.querySelectorAll("a[href^='http']").length,
       };
     });
-    expect(footer.paths).toBeGreaterThan(0);
+    expect(footer.nameText).toContain("Zidan");
+    expect(footer.nameText).toContain("Mubarak");
     expect(footer.nameOpacity).toBe(1);
+    expect(footer.links).toBe(0);
   });
 
   test("full scroll leaves no section or line hidden", async ({ page }) => {

@@ -1,4 +1,5 @@
 import type {
+  CaseStudy,
   Credential,
   EducationEntry,
   ExperienceEntry,
@@ -9,6 +10,7 @@ import type {
   ProjectCategory,
   ProjectLinks,
   Service,
+  SourceRef,
   StackCategoryMeta,
   StackItem,
 } from "@/content/types";
@@ -25,6 +27,8 @@ export const CMS_SECTIONS = [
   "education",
   "certifications",
   "stack",
+  "case_studies",
+  "sources",
 ] as const;
 
 export type CmsSection = (typeof CMS_SECTIONS)[number];
@@ -88,6 +92,11 @@ export type RemoteSiteSections = {
   stack?: {
     items: readonly StackItem[];
     categories: readonly StackCategoryMeta[];
+  };
+  caseStudies?: readonly CaseStudy[];
+  sources?: {
+    sources: Readonly<Record<string, SourceRef>>;
+    sourceList: readonly SourceRef[];
   };
 };
 

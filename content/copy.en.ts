@@ -92,6 +92,11 @@ export const copy: SiteCopy = {
       { term: "Focus", value: "Vision-language · OCR" },
       { term: "Now", value: "Open to AI/ML roles" },
     ],
+    basedLabel: "Based",
+    roleLabel: "Role",
+    availabilityLabel: "Availability",
+    languagesLabel: "Languages",
+    numbersLabel: "Numbers",
     cvLabel: "Curriculum vitae",
   },
 
@@ -266,7 +271,7 @@ export const copy: SiteCopy = {
     backToTop: "Back to top",
     builtNote: "Designed and built by Zidan Mubarak.",
     rights: "All rights reserved.",
-    colophon: "Set in Banda Aceh. Updated October 2026.",
+    colophon: "Portfolio · 2026",
   },
 
   common: {

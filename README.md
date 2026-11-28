@@ -74,17 +74,17 @@ scripts/seed/cms.ts     one-off Supabase seed from the versioned content
 
 ## Content and facts
 
-`content/` is the versioned fallback and the initial seed: profile, links,
-projects, experience, education, certifications, stack and case studies. Copy is
-typed by `content/types.ts`. Numbers on the page come only from
-`profile.metrics` or a case study; anything unverified is recorded in the vault
-instead of invented.
+`content/` is the versioned seed and the type contract: profile, links,
+projects, experience, education, certifications, stack, case studies and the
+source registry. Copy is typed by `content/types.ts`. Numbers on the page come
+only from `profile.metrics` or a case study; anything unverified is recorded in
+the vault instead of invented.
 
-Once the seed has run, the **Supabase CMS is the source of truth** for the
-sections exposed in Studio (`profile`, `links`, `services`, `experience`,
-`education`, `certifications`, `stack`) and for every project row. The static
-files remain the fallback if Supabase is unreachable, so a database outage never
-takes the site down.
+**Supabase is the only runtime source.** `content/server.ts` reads the nine
+`site_content` sections and the `projects` table; it does not merge static data.
+A missing section fails the build/request with a clear message, so the owner
+fixes the row in Studio instead of silently serving stale copy. The files in
+`content/` are used by `npm run seed:cms` and by the Studio forms as defaults.
 
 ## Studio (CMS)
 
@@ -93,8 +93,14 @@ takes the site down.
   `public.admin_users` allowlist and Row Level Security.
 - Projects: create/edit/delete, bilingual copy, cover upload to the public
   `media` bucket, publish/selected/featured flags and ordering.
-- Content: visual schema forms for profile, links, services, experience,
-  education, certifications and stack, with an Advanced JSON escape hatch.
+- Content: visual forms for profile, links, services, experience, education,
+  certifications and stack; Advanced JSON for the case-study blocks and the
+  provenance registry. Relation fields such as Proof, Evidence, Tags and Skills
+  are chip inputs fed by existing projects, roles and tags, so the common case
+  is one click.
+- The Profile visual form hides internal IDs and source IDs. Those fields remain
+  in the DB under Advanced JSON; they are audit/relationship metadata, not public
+  copy. New items receive an ID automatically.
 - Every save calls `updateTag("site-content")` and revalidates the layout, so
   public pages refresh without a deploy.
 - Account: change the generated password at `/admin/account`.
@@ -145,8 +151,8 @@ static content fallback.
 
 1. Import the repo, framework preset **Next.js** (no custom build command needed).
 2. Set the environment variables above in the project settings. Add the two
-   `NEXT_PUBLIC_SUPABASE_*` values or the build will keep using the static
-   fallback.
+   `NEXT_PUBLIC_SUPABASE_*` values **before the build**: the public pages read
+   the CMS during prerendering, and there is no static fallback.
 3. Run `npm run seed:cms` once against the production Supabase project (or seed
    via the Studio after deploying).
 4. Builds are static-first: project pages use `generateStaticParams` plus

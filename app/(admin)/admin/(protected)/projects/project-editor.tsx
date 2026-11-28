@@ -5,7 +5,9 @@ import NextImage from "next/image";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { ProjectInput } from "@/lib/cms/project-schema";
+import type { ProjectFormOptions } from "@/lib/cms/project-form-options";
 import type { CmsProjectCopy } from "@/lib/cms/types";
+import { TagInput } from "@/components/admin/tag-input";
 import {
   Checkbox,
   Field,
@@ -29,7 +31,13 @@ const LINK_LABELS: { key: keyof ProjectInput["links"]; label: string }[] = [
   { key: "publication", label: "Publication" },
 ];
 
-export function ProjectEditor({ initial }: { initial: ProjectInput }) {
+export function ProjectEditor({
+  initial,
+  options,
+}: {
+  initial: ProjectInput;
+  options: ProjectFormOptions;
+}) {
   const router = useRouter();
   const [state, setState] = React.useState<ProjectInput>(initial);
   const [locale, setLocale] = React.useState<Locale>("en");
@@ -160,7 +168,7 @@ export function ProjectEditor({ initial }: { initial: ProjectInput }) {
 
   return (
     <div className="pb-24">
-      <div className="sticky top-[64px] z-30 -mx-5 mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3 md:-mx-8 md:px-8">
+      <div className="sticky top-[68px] lg:top-0 z-30 -mx-5 mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3 md:-mx-8 md:px-8">
         <div>
           <p className="u-label text-ink-muted">
             {state.id ? "Edit project" : "New project"}
@@ -170,6 +178,16 @@ export function ProjectEditor({ initial }: { initial: ProjectInput }) {
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {state.id && state.slug ? (
+            <a
+              href={`/work/${state.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="u-label mr-2 text-ink-muted hover:text-ink"
+            >
+              Preview ↗
+            </a>
+          ) : null}
           {message ? (
             <p
               role="status"
@@ -417,46 +435,58 @@ export function ProjectEditor({ initial }: { initial: ProjectInput }) {
                   }
                 />
               </Field>
-              <Field label="Case study slug" htmlFor="project-case">
-                <TextInput
+              <Field label="Case study page" htmlFor="project-case">
+                <Select
                   id="project-case"
                   value={state.case_study ?? ""}
                   onChange={(event) => update("case_study", event.target.value)}
-                />
+                >
+                  <option value="">No case-study page</option>
+                  {options.caseStudyOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
               </Field>
             </div>
 
             <Field
               label="Stack"
-              htmlFor="project-stack"
-              hint="One tool per line."
+              hint="Pick an existing tool or type a new one."
               className="mt-4"
             >
-              <TextArea
-                id="project-stack"
-                rows={4}
-                value={state.stack.join("\n")}
-                onChange={(event) =>
-                  update("stack", event.target.value.split("\n"))
-                }
+              <TagInput
+                value={state.stack}
+                onChange={(next) => update("stack", next)}
+                options={options.stackOptions}
+                placeholder="Add a tool…"
               />
             </Field>
 
-            <Field
-              label="Source ids"
-              htmlFor="project-sources"
-              hint="References used by the case study; optional."
-              className="mt-4"
-            >
-              <TextArea
-                id="project-sources"
-                rows={3}
-                value={state.sources.join("\n")}
-                onChange={(event) =>
-                  update("sources", event.target.value.split("\n"))
-                }
-              />
-            </Field>
+            <details className="mt-4 border border-line p-3">
+              <summary className="u-label cursor-pointer text-ink-muted">
+                Advanced · provenance
+              </summary>
+              <p className="mt-2 text-[12px] text-ink-muted">
+                Source ids point at the Sources registry. They are internal
+                audit data and are not shown on the public project page.
+              </p>
+              <Field
+                label="Source ids"
+                htmlFor="project-sources"
+                className="mt-3"
+              >
+                <TextArea
+                  id="project-sources"
+                  rows={3}
+                  value={state.sources.join("\n")}
+                  onChange={(event) =>
+                    update("sources", event.target.value.split("\n"))
+                  }
+                />
+              </Field>
+            </details>
           </Panel>
         </div>
 
@@ -592,7 +622,11 @@ export function ProjectEditor({ initial }: { initial: ProjectInput }) {
             </div>
           </Panel>
 
-          <Panel title="Verification">
+          <Panel title="Verification · internal">
+            <p className="mb-3 text-[12px] text-ink-muted">
+              This is an audit note for you. It is not rendered on the public
+              site.
+            </p>
             <Checkbox
               label="Verified against a source"
               checked={state.verification.verified}

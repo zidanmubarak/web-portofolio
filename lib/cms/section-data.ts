@@ -24,6 +24,13 @@ export function defaultSectionData(
       return clone(content.certifications);
     case "stack":
       return clone({ items: content.stack, categories: content.stackCategories });
+    case "case_studies":
+      return clone(content.caseStudies);
+    case "sources":
+      return clone({
+        sources: content.sources,
+        sourceList: content.sourceList,
+      });
   }
 }
 

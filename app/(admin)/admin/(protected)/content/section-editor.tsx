@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CmsSection } from "@/lib/cms/types";
 import type { SectionSchema } from "@/lib/cms/section-schemas";
 import { SchemaForm } from "@/components/admin/schema-form";
+import type { TagOption } from "@/components/admin/tag-input";
 import { StudioButton, TextArea } from "@/components/admin/form";
 import { saveSectionAction } from "./actions";
 
@@ -16,18 +17,22 @@ export function SectionEditor({
   initialEn,
   initialId,
   updatedAt,
+  suggestions = {},
 }: {
   section: CmsSection;
   schema: SectionSchema;
   initialEn: unknown;
   initialId: unknown;
   updatedAt: string | null;
+  suggestions?: Record<string, TagOption[]>;
 }) {
   const router = useRouter();
   const [dataEn, setDataEn] = React.useState<unknown>(initialEn);
   const [dataId, setDataId] = React.useState<unknown>(initialId);
   const [locale, setLocale] = React.useState<Locale>("en");
-  const [mode, setMode] = React.useState<"form" | "json">("form");
+  const [mode, setMode] = React.useState<"form" | "json">(
+    schema.advancedOnly ? "json" : "form"
+  );
   const [jsonText, setJsonText] = React.useState(() =>
     JSON.stringify(initialEn, null, 2)
   );
@@ -88,7 +93,7 @@ export function SectionEditor({
 
   return (
     <div>
-      <div className="sticky top-[64px] z-30 -mx-5 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3 md:-mx-8 md:px-8">
+      <div className="sticky top-[68px] lg:top-0 z-30 -mx-5 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3 md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-2">
           {(["en", "id"] as const).map((code) => (
             <button
@@ -124,7 +129,11 @@ export function SectionEditor({
           <button
             type="button"
             onClick={() => (mode === "json" ? setMode("form") : showJson())}
-            className="u-label min-h-[34px] border border-line px-3 text-ink-muted hover:text-ink"
+            className={
+              schema.advancedOnly
+                ? "hidden"
+                : "u-label min-h-[34px] border border-line px-3 text-ink-muted hover:text-ink"
+            }
           >
             {mode === "json" ? "Visual editor" : "Advanced JSON"}
           </button>
@@ -160,6 +169,11 @@ export function SectionEditor({
 
       {mode === "json" ? (
         <>
+          <p className="mb-2 max-w-[72ch] text-small text-ink-muted">
+            Edit the raw JSON for this section. The shape is validated only at
+            the top level; the public site will show an error if a required
+            field is removed.
+          </p>
           <TextArea
             value={jsonText}
             onChange={(event) => onJsonChange(event.target.value)}
@@ -178,6 +192,7 @@ export function SectionEditor({
           schema={schema}
           value={current}
           onChange={setCurrent}
+          suggestions={suggestions}
         />
       )}
     </div>

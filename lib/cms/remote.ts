@@ -12,7 +12,6 @@ import {
   type RemoteSiteSections,
 } from "./types";
 
-
 const CACHE_TAG = "site-content";
 
 function emptySections(): RemoteSiteSections {
@@ -119,6 +118,24 @@ function assignSection(
         Array.isArray(data.categories)
       ) {
         target.stack = data as unknown as NonNullable<RemoteSiteSections["stack"]>;
+      }
+      break;
+    case "case_studies":
+      if (Array.isArray(data)) {
+        target.caseStudies = data as unknown as NonNullable<
+          RemoteSiteSections["caseStudies"]
+        >;
+      }
+      break;
+    case "sources":
+      if (
+        isRecord(data) &&
+        isRecord(data.sources) &&
+        Array.isArray(data.sourceList)
+      ) {
+        target.sources = data as unknown as NonNullable<
+          RemoteSiteSections["sources"]
+        >;
       }
       break;
   }

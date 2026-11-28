@@ -16,6 +16,8 @@ export type FieldSchema = {
   placeholder?: string;
   rows?: number;
   options?: { value: string; label: string }[];
+  /** Render a tag input with suggestions instead of a plain textarea. */
+  combo?: boolean;
   fields?: FieldSchema[];
   itemFields?: FieldSchema[];
   itemLabelKeys?: string[];
@@ -23,22 +25,18 @@ export type FieldSchema = {
   newItem?: Record<string, unknown>;
 };
 
-export type SectionSchema =
-  | {
-      kind: "object";
-      label: string;
-      description: string;
-      fields: FieldSchema[];
-    }
-  | {
-      kind: "array";
-      label: string;
-      description: string;
-      itemFields: FieldSchema[];
-      itemLabelKeys: string[];
-      addLabel: string;
-      newItem: Record<string, unknown>;
-    };
+export type SectionSchema = {
+  kind: "object" | "array";
+  label: string;
+  description: string;
+  /** JSON-only sections (case studies, provenance) keep the visual form out. */
+  advancedOnly?: boolean;
+  fields?: FieldSchema[];
+  itemFields?: FieldSchema[];
+  itemLabelKeys?: string[];
+  addLabel?: string;
+  newItem?: Record<string, unknown>;
+};
 
 const text = (key: string, label: string, hint?: string): FieldSchema => ({
   key,
@@ -55,11 +53,17 @@ const area = (key: string, label: string, rows = 4, hint?: string): FieldSchema 
   hint,
 });
 
-const lines = (key: string, label: string, hint = "One item per line."): FieldSchema => ({
+const lines = (
+  key: string,
+  label: string,
+  hint = "One item per line.",
+  combo = false
+): FieldSchema => ({
   key,
   label,
   kind: "lines",
   hint,
+  combo,
 });
 
 const number = (key: string, label: string, hint?: string): FieldSchema => ({
@@ -78,8 +82,9 @@ const bool = (key: string, label: string): FieldSchema => ({
 const select = (
   key: string,
   label: string,
-  options: { value: string; label: string }[]
-): FieldSchema => ({ key, label, kind: "select", options });
+  options: { value: string; label: string }[],
+  hint?: string
+): FieldSchema => ({ key, label, kind: "select", options, hint });
 
 const object = (
   key: string,
@@ -104,12 +109,6 @@ const array = (
   addLabel,
 });
 
-const verification = object("verification", "Verification", [
-  bool("verified", "Verified"),
-  lines("sources", "Source ids"),
-  area("note", "Note", 3),
-]);
-
 const period = object("period", "Period", [
   text("start", "Start", "YYYY-MM or YYYY"),
   text("end", "End", "Empty when ongoing"),
@@ -117,14 +116,12 @@ const period = object("period", "Period", [
   text("label", "Display label", "May 2026 - Jul 2026"),
 ]);
 
-const sources = lines("sources", "Source ids");
-
 export const SECTION_SCHEMAS = {
   profile: {
     kind: "object",
     label: "Profile",
     description:
-      "Identity, positioning, location, availability and the numbers that may appear in the hero odometer.",
+      "Identity, positioning, biography, location, availability, languages and the numbers shown in About.",
     fields: [
       text("name", "Full name"),
       text("preferredName", "Preferred name"),
@@ -133,7 +130,7 @@ export const SECTION_SCHEMAS = {
       text("roleShort", "Short role"),
       text("email", "Email"),
       lines("headline", "Headline", "One line per display line."),
-      area("oneLiner", "One-liner", 3),
+      area("oneLiner", "One-liner", 3, "The lead sentence under About."),
       lines("about", "About paragraphs", "One paragraph per line."),
       object("location", "Location", [
         text("city", "City"),
@@ -166,9 +163,8 @@ export const SECTION_SCHEMAS = {
       ),
       array(
         "metrics",
-        "Metrics",
+        "Numbers",
         [
-          text("id", "Id"),
           number("value", "Value"),
           number("decimals", "Decimals"),
           text("prefix", "Prefix"),
@@ -176,20 +172,11 @@ export const SECTION_SCHEMAS = {
           text("label", "Label"),
           text("context", "Context"),
           bool("hero", "Show in hero"),
-          lines("sourceIds", "Source ids"),
-          bool("verified", "Verified"),
         ],
-        ["label", "id"],
-        {
-          id: "metric",
-          value: 0,
-          label: "",
-          sourceIds: [],
-          verified: true,
-        },
-        "Add metric"
+        ["label", "value"],
+        { value: 0, label: "" },
+        "Add number"
       ),
-      sources,
     ],
   },
 
@@ -197,9 +184,8 @@ export const SECTION_SCHEMAS = {
     kind: "array",
     label: "Links",
     description:
-      "Public contact points. The first primary links are the ones a recruiter should use.",
+      "Public contact points. Primary links are the ones a recruiter should use.",
     itemFields: [
-      text("id", "Id"),
       text("label", "Label"),
       text("href", "URL", "mailto:… is allowed"),
       text("handle", "Handle"),
@@ -213,17 +199,14 @@ export const SECTION_SCHEMAS = {
       ]),
       bool("primary", "Primary"),
       text("description", "Description"),
-      sources,
     ],
-    itemLabelKeys: ["label", "id"],
+    itemLabelKeys: ["label"],
     addLabel: "Add link",
     newItem: {
-      id: "link",
       label: "",
       href: "",
       icon: "document",
       primary: false,
-      sources: [],
     },
   },
 
@@ -231,28 +214,22 @@ export const SECTION_SCHEMAS = {
     kind: "array",
     label: "Services",
     description:
-      "Four work areas, numbered as the section index. Each proof entry should point at a real project or role id.",
+      "The four work areas. Proof picks a real project or role from the site.",
     itemFields: [
-      text("index", "Index"),
-      text("id", "Id"),
       text("title", "Title"),
       text("tagline", "Tagline"),
       area("description", "Description", 4),
       lines("capabilities", "Capabilities"),
-      lines("proof", "Proof ids"),
-      sources,
+      lines("proof", "Proof", "Pick projects or roles.", true),
     ],
-    itemLabelKeys: ["title", "id"],
+    itemLabelKeys: ["title"],
     addLabel: "Add service",
     newItem: {
-      index: "05",
-      id: "service",
       title: "",
       tagline: "",
       description: "",
       capabilities: [],
       proof: [],
-      sources: [],
     },
   },
 
@@ -260,10 +237,8 @@ export const SECTION_SCHEMAS = {
     kind: "array",
     label: "Experience",
     description:
-      "Reverse chronological. The record accordion reads role, organisation, period, summary and highlights.",
+      "Reverse chronological. The Record accordion reads role, organisation, period, summary and highlights.",
     itemFields: [
-      text("index", "Index"),
-      text("id", "Id"),
       text("role", "Role"),
       text("organisation", "Organisation"),
       text("organisationNote", "Organisation note"),
@@ -283,16 +258,12 @@ export const SECTION_SCHEMAS = {
       period,
       area("summary", "Summary", 3),
       lines("highlights", "Highlights"),
-      lines("tags", "Tags"),
+      lines("tags", "Tags", "Pick an existing tag or type a new one.", true),
       text("link", "Link"),
-      sources,
-      verification,
     ],
     itemLabelKeys: ["role", "organisation"],
     addLabel: "Add experience",
     newItem: {
-      index: "06",
-      id: "experience",
       role: "",
       organisation: "",
       type: "internship",
@@ -303,18 +274,14 @@ export const SECTION_SCHEMAS = {
       summary: "",
       highlights: [],
       tags: [],
-      sources: [],
-      verification: { verified: true, sources: [] },
     },
   },
 
   education: {
     kind: "array",
     label: "Education",
-    description: "The Record list keeps one degree entry, with thesis and grade.",
+    description: "The degree entry, grade, thesis and notes.",
     itemFields: [
-      text("index", "Index"),
-      text("id", "Id"),
       text("institution", "Institution"),
       text("institutionShort", "Short institution"),
       text("degree", "Degree"),
@@ -324,14 +291,10 @@ export const SECTION_SCHEMAS = {
       object("grade", "Grade", [text("label", "Label"), text("value", "Value")]),
       area("thesis", "Thesis", 3),
       lines("notes", "Notes"),
-      sources,
-      verification,
     ],
     itemLabelKeys: ["institutionShort", "institution"],
     addLabel: "Add education",
     newItem: {
-      index: "02",
-      id: "education",
       institution: "",
       institutionShort: "",
       degree: "",
@@ -339,8 +302,6 @@ export const SECTION_SCHEMAS = {
       location: "",
       period: { start: "", end: "", current: false, label: "" },
       notes: [],
-      sources: [],
-      verification: { verified: true, sources: [] },
     },
   },
 
@@ -348,10 +309,8 @@ export const SECTION_SCHEMAS = {
     kind: "array",
     label: "Certifications",
     description:
-      "Certifications, awards and publications. Certificate scans can point at `/certificates/…` or a Storage URL.",
+      "Certifications, awards and publications. The image is the scan shown on hover.",
     itemFields: [
-      text("index", "Index"),
-      text("id", "Id"),
       select("kind", "Kind", [
         { value: "certification", label: "Certification" },
         { value: "award", label: "Award" },
@@ -371,22 +330,17 @@ export const SECTION_SCHEMAS = {
         number("height", "Height"),
       ]),
       area("summary", "Summary", 3),
-      lines("skills", "Skills"),
-      sources,
-      verification,
+      lines("skills", "Skills", "Pick an existing tag or type a new one.", true),
     ],
-    itemLabelKeys: ["title", "id"],
+    itemLabelKeys: ["title"],
     addLabel: "Add credential",
     newItem: {
-      index: "06",
-      id: "credential",
       kind: "certification",
       title: "",
       issuer: "",
       date: "",
       displayDate: "",
-      sources: [],
-      verification: { verified: true, sources: [] },
+      skills: [],
     },
   },
 
@@ -394,37 +348,35 @@ export const SECTION_SCHEMAS = {
     kind: "object",
     label: "Stack",
     description:
-      "Tools grouped by category. `slug` is the simple-icons slug; `evidence` points at a project or role id.",
+      "Tools grouped by category. `slug` is the simple-icons slug; evidence points at a project or role.",
     fields: [
       array(
         "categories",
         "Categories",
-        [text("id", "Id"), text("index", "Index"), text("label", "Label")],
-        ["label", "id"],
-        { id: "tools", index: "06", label: "" },
+        [text("label", "Label")],
+        ["label"],
+        { label: "" },
         "Add category"
       ),
       array(
         "items",
         "Tools",
         [
-          text("id", "Id"),
           text("name", "Name"),
           text("slug", "simple-icons slug"),
           bool("primary", "Primary"),
           select("category", "Category", [
-            { value: "ml", label: "ML" },
+            { value: "ml", label: "Machine learning" },
             { value: "data", label: "Data" },
             { value: "web", label: "Web" },
             { value: "deployment", label: "Deployment" },
             { value: "tools", label: "Tools" },
           ]),
-          lines("evidence", "Evidence ids"),
+          lines("evidence", "Evidence", "Pick projects or roles.", true),
           area("note", "Note", 2),
         ],
-        ["name", "id"],
+        ["name"],
         {
-          id: "tool",
           name: "",
           slug: "",
           primary: false,
@@ -434,5 +386,23 @@ export const SECTION_SCHEMAS = {
         "Add tool"
       ),
     ],
+  },
+
+  case_studies: {
+    kind: "object",
+    label: "Case studies",
+    description:
+      "Long-form blocks for the Jawi case study. This stays in Advanced JSON because the block model is deep; leave it alone unless you are changing the story.",
+    advancedOnly: true,
+    fields: [],
+  },
+
+  sources: {
+    kind: "object",
+    label: "Sources",
+    description:
+      "Provenance registry: where each fact came from. Not shown on the public site except the CV link and the case-study source list.",
+    advancedOnly: true,
+    fields: [],
   },
 } satisfies Record<string, SectionSchema>;

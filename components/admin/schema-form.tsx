@@ -14,23 +14,27 @@ import {
   TextArea,
   TextInput,
 } from "./form";
+import { TagInput, type TagOption } from "./tag-input";
 
 type JsonRecord = Record<string, unknown>;
+type Suggestions = Record<string, TagOption[]>;
 
 export function SchemaForm({
   schema,
   value,
   onChange,
+  suggestions = {},
 }: {
   schema: SectionSchema;
   value: unknown;
   onChange: (value: unknown) => void;
+  suggestions?: Suggestions;
 }) {
   if (schema.kind === "object") {
     const record = isRecord(value) ? value : {};
     return (
       <div className="grid gap-5 md:grid-cols-2">
-        {schema.fields.map((field) => (
+        {(schema.fields ?? []).map((field) => (
           <div
             key={field.key}
             className={cn(
@@ -45,6 +49,7 @@ export function SchemaForm({
             <FieldEditor
               field={field}
               value={record[field.key]}
+              suggestions={suggestions}
               onChange={(next) =>
                 onChange({ ...record, [field.key]: next })
               }
@@ -62,12 +67,13 @@ export function SchemaForm({
         key: "items",
         label: schema.label,
         kind: "array",
-        itemFields: schema.itemFields,
+        itemFields: schema.itemFields ?? [],
         itemLabelKeys: schema.itemLabelKeys,
         addLabel: schema.addLabel,
         newItem: schema.newItem,
       }}
       value={items}
+      suggestions={suggestions}
       onChange={(next) => onChange(next)}
       root
     />
@@ -78,10 +84,12 @@ function FieldEditor({
   field,
   value,
   onChange,
+  suggestions,
 }: {
   field: FieldSchema;
   value: unknown;
   onChange: (value: unknown) => void;
+  suggestions: Suggestions;
 }) {
   const id = React.useId();
 
@@ -106,6 +114,7 @@ function FieldEditor({
               key={child.key}
               field={child}
               value={record[child.key]}
+              suggestions={suggestions}
               onChange={(next) =>
                 onChange({ ...record, [child.key]: next })
               }
@@ -122,6 +131,7 @@ function FieldEditor({
       <ArrayEditor
         field={field}
         value={items}
+        suggestions={suggestions}
         onChange={(next) => onChange(next)}
       />
     );
@@ -129,6 +139,19 @@ function FieldEditor({
 
   if (field.kind === "lines") {
     const list = Array.isArray(value) ? value : [];
+
+    if (field.combo) {
+      return (
+        <Field label={field.label} htmlFor={id} hint={field.hint}>
+          <TagInput
+            value={list.map((item) => String(item))}
+            onChange={(next) => onChange(next)}
+            options={suggestions[field.key] ?? []}
+          />
+        </Field>
+      );
+    }
+
     return (
       <Field label={field.label} htmlFor={id} hint={field.hint}>
         <TextArea
@@ -207,21 +230,38 @@ function ArrayEditor({
   field,
   value,
   onChange,
+  suggestions,
   root = false,
 }: {
   field: FieldSchema;
   value: unknown[];
   onChange: (value: unknown[]) => void;
+  suggestions: Suggestions;
   root?: boolean;
 }) {
   const add = () => {
     const next = isRecord(field.newItem)
       ? { ...field.newItem }
       : {};
-    if ("id" in next) {
-      next.id = `${String(next.id)}-${Date.now().toString(36)}`;
+    if (!("id" in next) || !next.id) {
+      const seed = String(
+        next.label ?? next.title ?? next.name ?? next.role ?? "item"
+      );
+      const base = slugify(seed) || "item";
+      let candidate = base;
+      let suffix = 2;
+      const used = new Set(
+        value
+          .map((entry) => (isRecord(entry) ? entry.id : undefined))
+          .filter((id): id is string => typeof id === "string")
+      );
+      while (used.has(candidate)) {
+        candidate = `${base}-${suffix}`;
+        suffix += 1;
+      }
+      next.id = candidate;
     }
-    if ("index" in next) {
+    if (!("index" in next) || !next.index) {
       next.index = String(value.length + 1).padStart(2, "0");
     }
     onChange([...value, next]);
@@ -275,6 +315,7 @@ function ArrayEditor({
                     key={child.key}
                     field={child}
                     value={record[child.key]}
+                    suggestions={suggestions}
                     onChange={(next) =>
                       onChange(
                         value.map((entry, entryIndex) =>
@@ -334,4 +375,14 @@ function isRecord(value: unknown): value is JsonRecord {
 function stringValue(value: unknown): string {
   if (value === undefined || value === null) return "";
   return String(value);
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
 }

@@ -11,9 +11,10 @@ import { scrubWords, useGSAP } from "@/lib/motion";
  *
  * Motion-map #3: the statement's word opacity is scrubbed by scroll, so the
  * reading pace follows the page instead of a one-shot fade. Prose stays still.
+ * The right rail is driven by profile data, not duplicate copy strings.
  */
 export function About() {
-  const { copy, sources } = useI18n();
+  const { copy, profile, sources, locale } = useI18n();
   const root = React.useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -46,24 +47,56 @@ export function About() {
             {copy.about.statement}
           </h2>
 
-          <div className="mt-10 max-w-[62ch] gap-6 text-[1.0625rem] leading-[1.6] md:mt-14 md:text-[1.125rem]">
-            <p>{copy.about.body[0]}</p>
-            <p className="mt-6 text-ink-muted">{copy.about.body[1]}</p>
+          <p className="mt-8 max-w-[62ch] text-lead text-ink md:mt-12">
+            {profile.oneLiner}
+          </p>
+
+          <div className="mt-8 max-w-[62ch] gap-6 text-[1.0625rem] leading-[1.6] md:mt-10 md:text-[1.125rem]">
+            {profile.about.map((paragraph, index) => (
+              <p
+                key={`${paragraph.slice(0, 32)}-${index}`}
+                className={index > 0 ? "mt-6 text-ink-muted" : undefined}
+              >
+                {paragraph}
+              </p>
+            ))}
           </div>
         </div>
 
         <div className="col-span-4 lg:col-span-3 lg:col-start-10 lg:pt-2">
           <dl className="border-t border-line">
-            {copy.about.facts.map((fact) => (
-              <div
-                key={fact.term}
-                className="flex items-baseline justify-between gap-4 border-b border-line py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-4"
-              >
-                <dt className="u-label text-ink-muted">{fact.term}</dt>
-                <dd className="text-small">{fact.value}</dd>
-              </div>
-            ))}
+            <Fact term={copy.about.basedLabel}>
+              {profile.location.city}, {profile.location.countryCode}
+            </Fact>
+            <Fact term={copy.about.roleLabel}>{profile.role}</Fact>
+            <Fact term={copy.about.availabilityLabel}>
+              {profile.availability.label}
+            </Fact>
+            <Fact term={copy.about.languagesLabel}>
+              {profile.languages
+                .map((language) => `${language.language} · ${language.level}`)
+                .join(" / ")}
+            </Fact>
           </dl>
+
+          <div className="mt-8 border-t border-line pt-4">
+            <p className="u-label text-ink-muted">{copy.about.numbersLabel}</p>
+            <ul className="mt-3 space-y-3">
+              {profile.metrics.map((metric) => (
+                <li
+                  key={metric.id}
+                  className="flex items-baseline justify-between gap-3 border-b border-line pb-3"
+                >
+                  <span className="text-heading text-ink">
+                    {formatMetric(metric, locale)}
+                  </span>
+                  <span className="max-w-[18ch] text-right text-[12px] leading-snug text-ink-muted">
+                    {metric.label}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           {sources.cv.url ? (
             <p className="mt-6">
@@ -82,4 +115,36 @@ export function About() {
       </div>
     </Section>
   );
+}
+
+function Fact({
+  term,
+  children,
+}: {
+  term: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-line py-3 lg:flex-col lg:items-start lg:gap-1 lg:py-4">
+      <dt className="u-label text-ink-muted">{term}</dt>
+      <dd className="text-small">{children}</dd>
+    </div>
+  );
+}
+
+function formatMetric(
+  metric: {
+    value: number;
+    decimals?: number;
+    prefix?: string;
+    suffix?: string;
+  },
+  locale: "en" | "id"
+) {
+  const formatted = new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
+    minimumFractionDigits: metric.decimals ?? 0,
+    maximumFractionDigits: metric.decimals ?? 0,
+  }).format(metric.value);
+
+  return `${metric.prefix ?? ""}${formatted}${metric.suffix ?? ""}`;
 }

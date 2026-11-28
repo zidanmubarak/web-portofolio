@@ -92,6 +92,11 @@ export const copy: SiteCopy = {
       { term: "Fokus", value: "Vision-language · OCR" },
       { term: "Sekarang", value: "Terbuka untuk peran AI/ML" },
     ],
+    basedLabel: "Domisili",
+    roleLabel: "Peran",
+    availabilityLabel: "Ketersediaan",
+    languagesLabel: "Bahasa",
+    numbersLabel: "Angka",
     cvLabel: "Daftar riwayat hidup",
   },
 
@@ -268,7 +273,7 @@ export const copy: SiteCopy = {
     backToTop: "Kembali ke atas",
     builtNote: "Dirancang dan dibangun oleh Zidan Mubarak.",
     rights: "Seluruh hak cipta dilindungi.",
-    colophon: "Disusun di Banda Aceh. Diperbarui Oktober 2026.",
+    colophon: "Portofolio · 2026",
   },
 
   common: {

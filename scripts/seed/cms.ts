@@ -159,6 +159,16 @@ async function main() {
       data_en: { items: en.stack, categories: en.stackCategories },
       data_id: { items: id.stack, categories: id.stackCategories },
     },
+    {
+      section: "case_studies",
+      data_en: en.caseStudies,
+      data_id: id.caseStudies,
+    },
+    {
+      section: "sources",
+      data_en: { sources: en.sources, sourceList: en.sourceList },
+      data_id: { sources: id.sources, sourceList: id.sourceList },
+    },
   ];
 
   const sectionQuery = force

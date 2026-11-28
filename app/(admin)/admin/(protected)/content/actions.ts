@@ -63,7 +63,7 @@ export async function saveSectionAction(
 
 function shapeMatches(section: CmsSection, value: unknown): boolean {
   if (value === null || value === undefined) return false;
-  if (section === "profile" || section === "stack") {
+  if (section === "profile" || section === "stack" || section === "sources") {
     return typeof value === "object" && !Array.isArray(value);
   }
   return Array.isArray(value);

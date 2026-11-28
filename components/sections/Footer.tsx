@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { SignatureDraw } from "@/components/signature/SignatureDraw";
-import { LocalClock } from "@/components/shell/local-clock";
 import { useI18n } from "@/components/i18n/provider";
 import {
   EASE,
@@ -13,16 +11,17 @@ import {
 } from "@/lib/motion";
 
 /**
- * Footer - the closing plate (design-direction.md §4.9).
+ * Footer - the closing plate (design-direction.md §4.9, revised).
  *
- * Motion-map #9: the signature draws itself when the footer enters, then the
- * outline name is uncovered from below. Both are one-shot and static-ready.
+ * The footer is a typographic signature now: the full name at poster scale,
+ * no duplicate social links, no location and no drawn signature. Links and
+ * contact details already appear earlier on the page.
  */
 export function Footer() {
-  const { copy, links, profile } = useI18n();
-  const footerLinks = links.filter((link) => link.primary);
+  const { copy, profile } = useI18n();
   const root = React.useRef<HTMLElement>(null);
   const { scrollTo } = useSmoothScroll();
+  const [first, ...rest] = profile.name.split(" ");
 
   useGSAP(
     () => {
@@ -55,77 +54,30 @@ export function Footer() {
     <footer
       ref={root}
       id="footer"
+      aria-labelledby="footer-heading"
       className="relative overflow-hidden border-t border-line bg-surface-sunken pb-8 pt-16 md:pt-24"
     >
       <div className="u-container">
-        <h2 className="sr-only">{copy.footer.ariaLabel}</h2>
-
-        <div className="flex flex-col gap-12 md:flex-row md:items-start md:justify-between">
-          <div className="max-w-[26rem]">
-            <p className="u-label text-ink-muted">{copy.footer.signatureLabel}</p>
-            <div data-signature-target="footer" className="mt-4 text-ink">
-              <SignatureDraw variant="footer" play="viewport" decorative />
-              <span className="sr-only">{copy.footer.signatureSr}</span>
-            </div>
-            <p className="mt-8 max-w-[30ch] text-[1.0625rem] leading-relaxed">
-              {copy.footer.tagline}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-4 md:items-end">
-            <p className="u-label text-ink-muted">{copy.contact.socialHeading}</p>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 md:justify-end">
-              {footerLinks.map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={link.href}
-                    className="link-wipe text-small text-ink"
-                    {...(link.id === "email"
-                      ? undefined
-                      : { target: "_blank", rel: "noreferrer noopener" })}
-                  >
-                    {link.label}
-                    {link.id === "email" ? null : (
-                      <>
-                        <span aria-hidden="true">↗</span>
-                        <span className="sr-only">
-                          {" "}
-                          ({copy.nav.externalLink})
-                        </span>
-                      </>
-                    )}
-                  </a>
-                </li>
-              ))}
-            </ul>
-
-            <p className="u-label mt-2 flex items-center gap-2 text-ink-muted">
-              <span>
-                {profile.location.city}, {profile.location.countryCode}
-              </span>
-              <span aria-hidden="true">·</span>
-              <LocalClock />
-            </p>
-          </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
+          <p className="u-label text-ink-muted">{copy.footer.colophon}</p>
+          <p className="u-label text-ink-muted">{profile.role}</p>
         </div>
 
-        <div className="mt-14 border-t border-line pt-6 md:mt-20">
-          <p
-            data-footer-name
-            aria-hidden="true"
-            className="u-display whitespace-nowrap text-[clamp(2.75rem,10.2vw,9.5rem)] leading-[0.8] tracking-[-0.05em] text-transparent"
-            style={{ WebkitTextStroke: "1px var(--line-strong)" }}
-          >
-            Zidan Mubarak
-          </p>
-        </div>
+        <h2
+          id="footer-heading"
+          data-footer-name
+          className="u-display mt-8 text-[clamp(3rem,13.2vw,12rem)] leading-[0.82] tracking-[-0.06em] text-ink md:mt-12"
+        >
+          <span className="block">{first}</span>
+          <span className="block text-ink-muted">
+            {rest.join(" ")}
+            <span className="text-accent">.</span>
+          </span>
+        </h2>
 
-        <div className="mt-8 flex flex-col gap-3 border-t border-line pt-5 md:flex-row md:items-center md:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-5 md:mt-16 md:flex-row md:items-center md:justify-between">
           <p className="u-label text-ink-muted">
             © 2026 {profile.name}
-          </p>
-          <p className="u-label text-ink-muted">
-            {copy.footer.colophon}
           </p>
           <a
             href="#top"

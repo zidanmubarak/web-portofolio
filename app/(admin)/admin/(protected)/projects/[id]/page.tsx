@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/cms/auth";
 import { rowToProjectInput } from "@/lib/cms/project-mapping";
+import { getProjectFormOptions } from "@/lib/cms/project-form-options";
 import type { CmsProjectRow } from "@/lib/cms/types";
 import { ProjectEditor } from "../project-editor";
 
@@ -34,5 +35,12 @@ export default async function EditProjectPage({ params }: PageProps) {
 
   if (!data) notFound();
 
-  return <ProjectEditor initial={rowToProjectInput(data as CmsProjectRow)} />;
+  const options = await getProjectFormOptions(supabase);
+
+  return (
+    <ProjectEditor
+      initial={rowToProjectInput(data as CmsProjectRow)}
+      options={options}
+    />
+  );
 }

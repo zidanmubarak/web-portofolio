@@ -3,10 +3,10 @@
 Owned by T5. Read `content-source.md` in the vault for provenance and
 `open-questions/T5.md` for the facts still waiting on the owner.
 
-> After the Supabase seed, the Studio (`/admin`) is the source of truth for the
-> data sections and projects. The files here remain the versioned fallback and
-> the seed source. `content/server.ts` merges the CMS over these files at read
-> time; if Supabase is unreachable, the static bundle is served unchanged.
+> Supabase is the only runtime source. The files here are the seed and the
+> type contract; `content/server.ts` never merges them into a public page. A
+> missing section is a deployment error, not a silent fallback. Admin defaults
+> and `npm run seed:cms` still read these files.
 
 ## Files
 

@@ -605,6 +605,11 @@ export interface SiteCopy {
     readonly body: readonly [string, string];
     /** Rail facts: Based / Focus / Now. */
     readonly facts: readonly { readonly term: string; readonly value: string }[];
+    readonly basedLabel: string;
+    readonly roleLabel: string;
+    readonly availabilityLabel: string;
+    readonly languagesLabel: string;
+    readonly numbersLabel: string;
     readonly cvLabel: string;
   };
   readonly services: {
