@@ -12,6 +12,9 @@ const ERRORS: Record<string, string> = {
   missing: "Email and password are required.",
   invalid: "That email and password do not match an account.",
   "not-admin": "This account is signed in but is not on the Studio allowlist.",
+  config:
+    "Supabase is not configured for this deployment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to the Preview environment in Vercel, then redeploy.",
+  auth: "Supabase Auth could not be reached. Check the project status and try again.",
 };
 
 type PageProps = {

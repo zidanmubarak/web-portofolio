@@ -12,8 +12,16 @@ function failure(error: string): ActionResult {
 }
 
 export async function saveProjectAction(input: unknown): Promise<ActionResult> {
-  const { supabase, admin } = await getAdmin();
-  if (!admin) return failure("Your session is not allowed to write content.");
+  const { supabase, admin, error: contextError } = await getAdmin();
+  if (contextError === "config") {
+    return failure("Supabase is not configured for this deployment.");
+  }
+  if (contextError === "auth") {
+    return failure("Supabase Auth could not be reached. Try again.");
+  }
+  if (!admin || !supabase) {
+    return failure("Your session is not allowed to write content.");
+  }
 
   const parsed = projectInputSchema.safeParse(input);
   if (!parsed.success) {
@@ -55,8 +63,16 @@ export async function saveProjectAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function deleteProjectAction(id: string): Promise<ActionResult> {
-  const { supabase, admin } = await getAdmin();
-  if (!admin) return failure("Your session is not allowed to write content.");
+  const { supabase, admin, error: contextError } = await getAdmin();
+  if (contextError === "config") {
+    return failure("Supabase is not configured for this deployment.");
+  }
+  if (contextError === "auth") {
+    return failure("Supabase Auth could not be reached. Try again.");
+  }
+  if (!admin || !supabase) {
+    return failure("Your session is not allowed to write content.");
+  }
 
   const { error } = await supabase.from("projects").delete().eq("id", id);
   if (error) return failure(error.message);
@@ -74,8 +90,8 @@ function flagField(value: string): "published" | "selected" | "featured" | null 
 }
 
 export async function setProjectFlagAction(formData: FormData) {
-  const { supabase, admin } = await getAdmin();
-  if (!admin) return;
+  const { supabase, admin, error: contextError } = await getAdmin();
+  if (contextError || !admin || !supabase) return;
 
   const id = String(formData.get("id") ?? "");
   const field = flagField(String(formData.get("field") ?? ""));
@@ -90,8 +106,8 @@ export async function setProjectFlagAction(formData: FormData) {
 }
 
 export async function moveProjectAction(formData: FormData) {
-  const { supabase, admin } = await getAdmin();
-  if (!admin) return;
+  const { supabase, admin, error: contextError } = await getAdmin();
+  if (contextError || !admin || !supabase) return;
 
   const id = String(formData.get("id") ?? "");
   const direction = String(formData.get("direction") ?? "");

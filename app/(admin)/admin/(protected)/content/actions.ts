@@ -30,8 +30,14 @@ export async function saveSectionAction(
     return { ok: false, error: "This section is too large to save." };
   }
 
-  const { supabase, admin, user } = await getAdmin();
-  if (!admin || !user) {
+  const { supabase, admin, user, error: contextError } = await getAdmin();
+  if (contextError === "config") {
+    return { ok: false, error: "Supabase is not configured for this deployment." };
+  }
+  if (contextError === "auth") {
+    return { ok: false, error: "Supabase Auth could not be reached. Try again." };
+  }
+  if (!admin || !user || !supabase) {
     return { ok: false, error: "Your session is not allowed to write content." };
   }
 

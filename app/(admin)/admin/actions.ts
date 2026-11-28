@@ -3,9 +3,15 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdmin } from "@/lib/cms/auth";
+import { supabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
 export async function loginAction(formData: FormData) {
+  const { configured } = supabaseEnv();
+  if (!configured) {
+    redirect("/admin/login?error=config");
+  }
+
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
@@ -13,8 +19,20 @@ export async function loginAction(formData: FormData) {
     redirect("/admin/login?error=missing");
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch {
+    redirect("/admin/login?error=config");
+  }
+
+  let error: { message: string } | null = null;
+  try {
+    const result = await supabase.auth.signInWithPassword({ email, password });
+    error = result.error;
+  } catch {
+    redirect("/admin/login?error=auth");
+  }
 
   if (error) {
     redirect("/admin/login?error=invalid");
@@ -25,14 +43,19 @@ export async function loginAction(formData: FormData) {
 }
 
 export async function logoutAction() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  try {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  } catch {
+    // A missing Preview environment still needs to clear the local redirect.
+  }
   redirect("/admin/login");
 }
 
 export async function changePasswordAction(formData: FormData) {
   const context = await getAdmin();
-  if (!context.user) redirect("/admin/login");
+  if (context.error) redirect(`/admin/login?error=${context.error}`);
+  if (!context.user || !context.supabase) redirect("/admin/login");
 
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
